@@ -1,4 +1,4 @@
-import{r as Ks}from"./index-DEWR91bF.js";/**
+import{r as Ks}from"./index-D142B8fx.js";/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
