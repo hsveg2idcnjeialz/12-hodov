@@ -6,10 +6,10 @@ export type BoardState = ReadonlyArray<ReadonlyArray<CellState>>;
 
 export const BOARD_SIZE = 10;
 
-export function createEmptyBoard(): BoardState {
+export function createEmptyBoard(size = BOARD_SIZE): BoardState {
   return Array.from(
-    { length: BOARD_SIZE },
-    () => Array.from({ length: BOARD_SIZE }, () => null as CellState),
+    { length: size },
+    () => Array.from({ length: size }, () => null as CellState),
   );
 }
 
@@ -22,11 +22,7 @@ export function canPlace(
   for (const [r, c] of piece.cells) {
     const row = anchorRow + r;
     const col = anchorCol + c;
-    if (row < 0 || row >= BOARD_SIZE) return false;
-    if (col < 0 || col >= BOARD_SIZE) return false;
-    const boardRow = board[row];
-    if (!boardRow) return false;
-    if (boardRow[col] !== null) return false;
+    if (board[row]?.[col] !== null) return false;
   }
   return true;
 }
@@ -83,8 +79,8 @@ export function hasAnyLegalPlacement(
 ): boolean {
   for (const piece of pieces) {
     if (!piece) continue;
-    for (let r = 0; r < BOARD_SIZE; r++) {
-      for (let c = 0; c < BOARD_SIZE; c++) {
+    for (let r = 0; r < board.length; r++) {
+      for (let c = 0; c < board.length; c++) {
         if (canPlace(board, piece, r, c)) return true;
       }
     }
@@ -96,11 +92,11 @@ export function resolveClears(board: BoardState): ClearResult {
   const rowsCleared: number[] = [];
   const colsCleared: number[] = [];
 
-  for (let r = 0; r < BOARD_SIZE; r++) {
+  for (let r = 0; r < board.length; r++) {
     const row = board[r];
     if (!row) continue;
     let full = true;
-    for (let c = 0; c < BOARD_SIZE; c++) {
+    for (let c = 0; c < board.length; c++) {
       const cell = row[c];
       if (cell === null || cell === undefined) {
         full = false;
@@ -110,9 +106,9 @@ export function resolveClears(board: BoardState): ClearResult {
     if (full) rowsCleared.push(r);
   }
 
-  for (let c = 0; c < BOARD_SIZE; c++) {
+  for (let c = 0; c < board.length; c++) {
     let full = true;
-    for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let r = 0; r < board.length; r++) {
       const cell = board[r]?.[c];
       if (cell === null || cell === undefined) {
         full = false;

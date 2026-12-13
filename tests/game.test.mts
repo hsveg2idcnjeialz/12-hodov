@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sets } from '../src/challenge.ts';
-import { hasAnyLegalPlacement } from '../src/engine.ts';
+import { hasAnyLegalPlacement, resolveClears } from '../src/engine.ts';
 import { newGame, play } from '../src/game.ts';
 import { blocked, complete } from './routes.mjs';
 import { route, seededRandom } from './endless-route.mjs';
@@ -60,7 +60,13 @@ test('Завершает игру досрочно, когда текущие ф
 test('Бесконечный режим продолжается после 36 установок', () => {
   let game = newGame('endless');
   const random = seededRandom();
-  assert.ok(game.board.every((row) => row.every((cell) => cell === null)));
+  assert.equal(game.board.length, 8);
+  assert.ok(game.board.every((row) => row.length === 8 && row.every((cell) => cell === null)));
+  assert.equal(play(game, 0, 0, 5), null);
+  const completedLine = resolveClears(game.board.map((row, r) =>
+    row.map((_, c) => r === 7 || c === 7 ? 'blue' as const : null)));
+  assert.deepEqual(completedLine.rowsCleared, [7]);
+  assert.deepEqual(completedLine.colsCleared, [7]);
   for (const [slot, row, col] of route) {
     const move = play(game, slot, row, col, random);
     assert.ok(move, `Установка ${game.placements + 1} должна быть доступна`);
@@ -70,7 +76,7 @@ test('Бесконечный режим продолжается после 36 �
   }
   assert.equal(game.placements, 36);
   assert.equal(game.setIndex, 12);
-  assert.equal(game.score, 247);
+  assert.equal(game.score, 278);
 });
 
 test('Бесконечный режим заканчивается при блокировке оставшейся фигуры', () => {

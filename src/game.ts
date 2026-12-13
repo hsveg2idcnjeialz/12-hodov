@@ -5,6 +5,7 @@ import type { BoardState } from './engine.ts';
 import type { Piece } from './pieces.ts';
 
 export const totalMoves = sets.reduce((sum, set) => sum + set.length, 0);
+const endlessBoardSize = 8;
 const perfectClearBonus = 300;
 
 export type Mode = 'endless' | 'challenge';
@@ -25,7 +26,7 @@ export function newGame(mode: Mode = 'challenge'): Game {
   const endless = mode === 'endless';
   return {
     mode,
-    board: endless ? createEmptyBoard() : startBoard,
+    board: endless ? createEmptyBoard(endlessBoardSize) : startBoard,
     moves: endless ? null : totalMoves,
     placements: 0,
     score: 0,

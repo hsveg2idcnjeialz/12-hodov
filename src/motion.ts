@@ -1,4 +1,3 @@
-import { BOARD_SIZE } from './engine.ts';
 import type { play } from './game.ts';
 import type { Piece } from './pieces.ts';
 
@@ -24,9 +23,10 @@ export function celebrate(
 ) {
   if (reducedMotion()) return;
   const { rowsCleared, colsCleared } = move;
+  const size = move.next.board.length;
   const lines = rowsCleared.length + colsCleared.length;
   const didClear = (r: number, c: number) => rowsCleared.includes(r) || colsCleared.includes(c);
-  const cellAt = (r: number, c: number) => cells[r * BOARD_SIZE + c];
+  const cellAt = (r: number, c: number) => cells[r * size + c];
   const anchor = cellAt(row, col);
 
   for (const [dy, dx] of piece.cells) {
@@ -44,8 +44,8 @@ export function celebrate(
   if (!lines) return;
 
   cells.forEach((cell, index) => {
-    const r = Math.floor(index / BOARD_SIZE);
-    const c = index % BOARD_SIZE;
+    const r = Math.floor(index / size);
+    const c = index % size;
     if (!didClear(r, c)) return;
     const tile = document.createElement('span');
     tile.className = 'clearing chip';

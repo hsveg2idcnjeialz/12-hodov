@@ -24,7 +24,7 @@ const large = [
 ];
 
 export const firstEndlessSet = [
-  main[4], sets[0][1], shape('tee-short', 'Фигура Т', 'green', ['###', '.#.']),
+  main[4], small[0], shape('opening-elbow', 'Угол из трёх клеток', 'green', ['##', '#.']),
 ];
 
 export function nextEndlessSet(random: () => number) {

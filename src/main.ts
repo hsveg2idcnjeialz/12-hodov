@@ -1,6 +1,6 @@
 import './style.css';
 import { sets } from './challenge.ts';
-import { BOARD_SIZE, canPlace } from './engine.ts';
+import { canPlace } from './engine.ts';
 import { newGame, play, totalMoves } from './game.ts';
 import type { Mode } from './game.ts';
 import { celebrate, lift, reducedMotion } from './motion.ts';
@@ -14,6 +14,7 @@ const endlessTitle = document.querySelector<HTMLElement>('#title-endless')!;
 const challengeTitle = document.querySelector<HTMLElement>('#title-challenge')!;
 const challengeMoves = document.querySelector<HTMLElement>('#challenge-moves')!;
 const effects = document.querySelector<HTMLElement>('#effects')!;
+const layout = document.querySelector<HTMLElement>('.layout')!;
 const board = document.querySelector<HTMLDivElement>('#board')!;
 const tray = document.querySelector<HTMLDivElement>('#tray')!;
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -51,25 +52,33 @@ let selected: number | null = null;
 let focusIndex = 0;
 let preview: HTMLButtonElement[] = [];
 
-const cellButtons = Array.from({ length: BOARD_SIZE ** 2 }, (_, index) => {
-  const row = Math.floor(index / BOARD_SIZE);
-  const col = index % BOARD_SIZE;
-  const cell = document.createElement('button');
-  cell.type = 'button';
-  cell.className = 'cell';
-  cell.tabIndex = index === 0 ? 0 : -1;
-  cell.addEventListener('focus', () => {
-    cellButtons[focusIndex].tabIndex = -1;
-    focusIndex = index;
-    cell.tabIndex = 0;
+let cellButtons: HTMLButtonElement[] = [];
+
+function buildBoard(size: number) {
+  board.replaceChildren();
+  board.style.setProperty('--board-size', String(size));
+  board.setAttribute('aria-label', `Поле ${size} на ${size}`);
+  focusIndex = 0;
+  cellButtons = Array.from({ length: size ** 2 }, (_, index) => {
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell';
+    cell.tabIndex = index === 0 ? 0 : -1;
+    cell.addEventListener('focus', () => {
+      cellButtons[focusIndex].tabIndex = -1;
+      focusIndex = index;
+      cell.tabIndex = 0;
+    });
+    cell.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') showPreview(row, col);
+    });
+    cell.addEventListener('click', () => place(row, col));
+    board.append(cell);
+    return cell;
   });
-  cell.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse') showPreview(row, col);
-  });
-  cell.addEventListener('click', () => place(row, col));
-  board.append(cell);
-  return cell;
-});
+}
 
 const pieceButtons = Array.from({ length: 3 }, (_, slot) => {
   const button = document.createElement('button');
@@ -102,15 +111,16 @@ function showPreview(row: number, col: number) {
   clearPreview();
   const piece = selected === null ? null : game.pieces[selected];
   if (!piece || game.end) return;
+  const size = game.board.length;
   board.dataset.previewInk = piece.family;
   const state = canPlace(game.board, piece, row, col) ? 'preview-ok' : 'preview-bad';
   for (const [dr, dc] of piece.cells) {
-    if (row + dr >= BOARD_SIZE || col + dc >= BOARD_SIZE) continue;
-    const target = cellButtons[(row + dr) * BOARD_SIZE + col + dc];
+    if (row + dr >= size || col + dc >= size) continue;
+    const target = cellButtons[(row + dr) * size + col + dc];
     target.classList.add(state);
     preview.push(target);
   }
-  const anchor = cellButtons[row * BOARD_SIZE + col];
+  const anchor = cellButtons[row * size + col];
   anchor.classList.add('anchor');
   preview.push(anchor);
 }
@@ -120,7 +130,10 @@ function updateSelection() {
 }
 
 function render() {
+  const size = game.board.length;
+  if (cellButtons.length !== size ** 2) buildBoard(size);
   const isChallenge = game.mode === 'challenge';
+  layout.classList.toggle('is-endless', !isChallenge);
   endlessTitle.hidden = isChallenge;
   challengeTitle.hidden = !isChallenge;
   challengeMoves.hidden = !isChallenge;
@@ -134,8 +147,8 @@ function render() {
   setCount.textContent = isChallenge ? `Набор ${game.setIndex + 1} из ${sets.length}` : `Набор ${game.setIndex + 1}`;
 
   cellButtons.forEach((button, index) => {
-    const row = Math.floor(index / BOARD_SIZE);
-    const col = index % BOARD_SIZE;
+    const row = Math.floor(index / size);
+    const col = index % size;
     const ink = game.board[row][col];
     button.dataset.ink = ink ?? '';
     button.setAttribute('aria-label', `Ряд ${row + 1}, столбец ${col + 1}. ${ink ? 'Занято' : 'Свободно'}`);
@@ -194,7 +207,7 @@ function place(row: number, col: number) {
   if (!move) {
     setStatus('Фигура сюда не помещается. Выбери другую клетку.', true);
     if (!reducedMotion()) {
-      cellButtons[row * BOARD_SIZE + col].animate(
+      cellButtons[row * game.board.length + col].animate(
         [{ outline: '3px solid #a93c25' }, { outline: '3px solid transparent' }],
         { duration: 350 },
       );
@@ -255,13 +268,14 @@ board.addEventListener('pointerleave', () => {
   clearPreview();
 });
 board.addEventListener('keydown', (event) => {
-  const row = Math.floor(focusIndex / BOARD_SIZE);
-  const col = focusIndex % BOARD_SIZE;
+  const size = game.board.length;
+  const row = Math.floor(focusIndex / size);
+  const col = focusIndex % size;
   const next = {
     ArrowLeft: col > 0 ? focusIndex - 1 : focusIndex,
-    ArrowRight: col < BOARD_SIZE - 1 ? focusIndex + 1 : focusIndex,
-    ArrowUp: row > 0 ? focusIndex - BOARD_SIZE : focusIndex,
-    ArrowDown: row < BOARD_SIZE - 1 ? focusIndex + BOARD_SIZE : focusIndex,
+    ArrowRight: col < size - 1 ? focusIndex + 1 : focusIndex,
+    ArrowUp: row > 0 ? focusIndex - size : focusIndex,
+    ArrowDown: row < size - 1 ? focusIndex + size : focusIndex,
   }[event.key];
   if (next === undefined) return;
   event.preventDefault();
