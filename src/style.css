@@ -45,13 +45,12 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; z-i
 
 .sheet { position: relative; width: min(924px, calc(100% - 64px)); margin: 0 auto; padding: 46px 0 42px; }
 .masthead { text-align: center; margin-bottom: 32px; }
-.masthead h1 {
-  margin: 0;
-  font-size: clamp(51px, 6vw, 76px);
-  font-weight: 900;
-  line-height: .98;
-  letter-spacing: -.043em;
-  color: #143f39;
+.masthead h1 { margin: 0; }
+.masthead h1 img {
+  display: block;
+  width: min(440px, 100%);
+  height: auto;
+  margin-inline: auto;
 }
 .layout {
   display: grid;
@@ -335,7 +334,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; z-i
 
   .sheet { width: min(455px, calc(100% - 28px)); padding: 19px 0 22px; }
   .masthead { margin-bottom: 17px; }
-  .masthead h1 { font-size: clamp(34px, 11vw, 60px); }
+  .masthead h1 img { width: min(270px, 100%); }
   .layout {
     grid-template: "stats" auto "board" auto "rack" auto "rule" auto / minmax(0, 1fr);
     gap: 13px;
