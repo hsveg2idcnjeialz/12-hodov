@@ -1,7 +1,7 @@
 import './style.css';
 import { sets } from './challenge.ts';
 import { BOARD_SIZE, canPlace } from './engine.ts';
-import { newGame, play } from './game.ts';
+import { newGame, play, totalMoves } from './game.ts';
 
 const recordKey = '12-hodov:record:v1';
 const board = document.querySelector<HTMLDivElement>('#board')!;
@@ -10,6 +10,12 @@ const status = document.querySelector<HTMLElement>('#status')!;
 const score = document.querySelector<HTMLElement>('#score')!;
 const best = document.querySelector<HTMLElement>('#best')!;
 const moves = document.querySelector<HTMLElement>('#moves')!;
+const moveMeter = document.querySelector<HTMLElement>('#move-meter')!;
+const movePips = Array.from({ length: totalMoves }, () => {
+  const pip = document.createElement('span');
+  moveMeter.append(pip);
+  return pip;
+});
 const setCount = document.querySelector<HTMLElement>('#set-count')!;
 const result = document.querySelector<HTMLElement>('#result')!;
 const outcome = document.querySelector<HTMLElement>('#outcome')!;
@@ -73,12 +79,14 @@ function setStatus(message: string, error = false) {
 function clearPreview() {
   for (const cell of preview) cell.classList.remove('preview-ok', 'preview-bad', 'anchor');
   preview = [];
+  delete board.dataset.previewInk;
 }
 
 function showPreview(row: number, col: number) {
   clearPreview();
   const piece = selected === null ? null : game.pieces[selected];
   if (!piece || game.end) return;
+  board.dataset.previewInk = piece.family;
   const state = canPlace(game.board, piece, row, col) ? 'preview-ok' : 'preview-bad';
   for (const [dr, dc] of piece.cells) {
     if (row + dr >= BOARD_SIZE || col + dc >= BOARD_SIZE) continue;
@@ -98,6 +106,7 @@ function updateSelection() {
 function render() {
   score.textContent = String(game.score);
   moves.textContent = String(game.moves);
+  movePips.forEach((pip, index) => pip.classList.toggle('used', index >= game.moves));
   best.textContent = String(record);
   setCount.textContent = `Набор ${game.setIndex + 1} из ${sets.length}`;
 
@@ -159,10 +168,12 @@ function place(row: number, col: number) {
   const move = play(game, selected, row, col);
   if (!move) {
     setStatus('Фигура сюда не помещается. Выбери другую клетку.', true);
-    cellButtons[row * BOARD_SIZE + col].animate(
-      [{ boxShadow: 'inset 0 0 0 3px #a92c20' }, { boxShadow: 'inset 0 0 0 0 transparent' }],
-      { duration: 350 },
-    );
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cellButtons[row * BOARD_SIZE + col].animate(
+        [{ outline: '3px solid #a93c25' }, { outline: '3px solid transparent' }],
+        { duration: 350 },
+      );
+    }
     return;
   }
 

@@ -35,3 +35,7 @@ npm run preview
 ## Игровое ядро
 
 Используется [viliceq/10block](https://github.com/viliceq/10block), коммит [93dfa7eaf785043d038a4e5f20ba358d90f6edd9](https://github.com/viliceq/10block/tree/93dfa7eaf785043d038a4e5f20ba358d90f6edd9). Файл `src/engine.ts` взят без изменений. Формула начисления очков перенесена из `src/game.ts` этого коммита, включая бонус за линии, множитель за последовательные очистки и бонус за полностью пустое поле. Исходная [лицензия MIT](public/LICENSE) входит в сборку.
+
+## Оформление
+
+Фоновая иллюстрация создана для игры. Шрифт Nunito распространяется по [лицензии SIL Open Font License](public/licenses/nunito.txt).
