@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5efdf">
+    <meta name="description" content="У всех одинаковые фигуры. Сколько очков наберёшь за 12 ходов?">
+    <link rel="canonical" href="https://hsveg2idcnjeialz.github.io/12-hodov/">
+    <meta property="og:url" content="https://hsveg2idcnjeialz.github.io/12-hodov/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="12 ходов — мозаика на очки">
+    <meta property="og:description" content="У всех одинаковые фигуры. Сколько очков наберёшь за 12 ходов?">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <title>12 ходов — мозаика на очки</title>
+    <script type="module" crossorigin src="./assets/index-BCxA9H7E.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BaDCNJlN.css">
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="masthead">
+        <h1>12 ходов<span aria-hidden="true">.</span></h1>
+        <p>Мозаика на очки</p>
+        <div class="imprint" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </header>
+      <section class="layout" aria-label="Испытание «12 ходов»">
+        <div class="board-wrap">
+          <div class="board-frame">
+            <div class="board" id="board" role="group" aria-label="Поле 10 на 10"></div>
+            <div class="result" id="result" hidden>
+              <div class="result-card" role="region" aria-labelledby="outcome">
+                <h2 id="outcome"></h2>
+                <p class="result-score" id="result-score"></p>
+                <p id="result-detail"></p>
+                <button type="button" class="restart" id="restart">Сыграть снова</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt>Счёт</dt><dd id="score">0</dd></div>
+          <div><dt>Рекорд</dt><dd id="best">0</dd></div>
+          <div class="moves"><dt>Ходов осталось</dt><dd id="moves">12</dd></div>
+        </dl>
+        <section class="rack" aria-labelledby="pieces-heading">
+          <div class="rack-heading">
+            <h2 id="pieces-heading">Фигуры</h2>
+            <p id="set-count">Набор 1 из 4</p>
+          </div>
+          <div class="tray" id="tray"></div>
+          <p class="hint">Выбери фигуру и нажми на поле</p>
+          <p class="status" id="status" role="status"></p>
+        </section>
+        <p class="rule">Заполняй ряды и столбцы целиком, чтобы очистить их и получить больше очков.</p>
+      </section>
+    </main>
+  </body>
+</html>
