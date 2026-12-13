@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="2" y="2" width="60" height="60" rx="8" fill="#22201b"/>
-  <path fill="#3556b6" d="M7 7h23v23H7z"/><path fill="#e6af3c" d="M34 7h23v23H34z"/>
-  <path fill="#c74835" d="M7 34h23v23H7z"/><path fill="#427b61" d="M34 34h23v23H34z"/>
+  <defs>
+    <linearGradient id="tray" x2="0" y2="1">
+      <stop stop-color="#ffe9c2"/><stop offset="1" stop-color="#d7a268"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="6" width="58" height="56" rx="14" fill="#aa7146"/>
+  <rect x="3" y="2" width="58" height="56" rx="14" fill="url(#tray)"/>
+  <rect x="8" y="7" width="48" height="46" rx="10" fill="#ba8b64"/>
+  <rect x="11" y="10" width="19" height="18" rx="5" fill="#2689df"/>
+  <rect x="33" y="10" width="19" height="18" rx="5" fill="#ffbf29"/>
+  <rect x="11" y="32" width="19" height="18" rx="5" fill="#f45340"/>
+  <rect x="33" y="32" width="19" height="18" rx="5" fill="#69bf42"/>
+  <circle cx="20" cy="18" r="4.5" fill="#62bcff"/>
+  <circle cx="42" cy="18" r="4.5" fill="#ffe279"/>
+  <circle cx="20" cy="40" r="4.5" fill="#ff8d78"/>
+  <circle cx="42" cy="40" r="4.5" fill="#9ee367"/>
 </svg>
