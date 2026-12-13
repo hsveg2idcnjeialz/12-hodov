@@ -1,4 +1,5 @@
 import type { BoardState, CellState } from './engine.ts';
+import { shape } from './pieces.ts';
 import type { Piece } from './pieces.ts';
 
 const ink: Record<string, CellState> = { '.': null, b: 'blue', r: 'red', y: 'yellow', g: 'green' };
@@ -15,14 +16,6 @@ export const startBoard: BoardState = [
   'yy.ggg....',
   '...g.g..yy',
 ].map((row) => [...row].map((mark) => ink[mark]));
-
-function shape(id: string, name: string, family: Piece['family'], pattern: string[]): Piece {
-  const cells: Array<readonly [number, number]> = [];
-  pattern.forEach((row, r) => [...row].forEach((mark, c) => {
-    if (mark === '#') cells.push([r, c]);
-  }));
-  return { id, name, family, cells, bbox: { w: pattern[0].length, h: pattern.length } };
-}
 
 export const sets: readonly (readonly Piece[])[] = [
   [

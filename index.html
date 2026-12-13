@@ -4,25 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#c8e8f7">
-    <meta name="description" content="У всех одинаковые фигуры. Сколько очков наберёшь за 12 ходов?">
+    <meta name="description" content="Собирай линии в бесконечной мозаике или попробуй испытание «12 ходов».">
     <link rel="canonical" href="https://hsveg2idcnjeialz.github.io/12-hodov/">
     <meta property="og:url" content="https://hsveg2idcnjeialz.github.io/12-hodov/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="12 ходов — мозаика на очки">
-    <meta property="og:description" content="У всех одинаковые фигуры. Сколько очков наберёшь за 12 ходов?">
+    <meta property="og:title" content="Мозаика — браузерная головоломка">
+    <meta property="og:description" content="Собирай линии в бесконечной мозаике или попробуй испытание «12 ходов».">
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <title>12 ходов — мозаика на очки</title>
+    <title>Мозаика — браузерная головоломка</title>
   </head>
   <body>
     <main class="sheet">
       <header class="masthead">
-        <h1><span class="title-number">12</span> ходов</h1>
-        <p>Мозаика на очки</p>
+        <h1 id="title-endless"><span class="title-brick" aria-hidden="true"></span> Мозаика</h1>
+        <h1 id="title-challenge" hidden><span class="title-number">12</span> ходов</h1>
+        <nav class="modes" aria-label="Режим игры">
+          <button type="button" id="mode-endless" aria-pressed="true">Бесконечная</button>
+          <button type="button" id="mode-challenge" aria-pressed="false">12 ходов</button>
+        </nav>
       </header>
-      <section class="layout" aria-label="Испытание «12 ходов»">
+      <section class="layout" aria-label="Игровая зона">
         <div class="board-wrap">
           <div class="board-frame">
             <div class="board" id="board" role="group" aria-label="Поле 10 на 10"></div>
+            <div class="effects" id="effects" aria-hidden="true"></div>
             <div class="result" id="result" hidden>
               <div class="result-card" role="region" aria-labelledby="outcome">
                 <h2 id="outcome"></h2>
@@ -36,7 +41,7 @@
         <dl class="stats">
           <div><dt>Счёт</dt><dd id="score">0</dd></div>
           <div><dt>Рекорд</dt><dd id="best">0</dd></div>
-          <div class="moves">
+          <div class="moves" id="challenge-moves" hidden>
             <dt>Ходов осталось</dt>
             <dd id="moves">12</dd>
             <div class="move-meter" id="move-meter" aria-hidden="true"></div>
@@ -45,7 +50,7 @@
         <section class="rack" aria-labelledby="pieces-heading">
           <div class="rack-heading">
             <h2 id="pieces-heading">Фигуры</h2>
-            <p id="set-count">Набор 1 из 4</p>
+            <p id="set-count">Набор 1</p>
           </div>
           <div class="tray" id="tray"></div>
           <div class="feedback">

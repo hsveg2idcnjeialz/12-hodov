@@ -2,8 +2,18 @@ import './style.css';
 import { sets } from './challenge.ts';
 import { BOARD_SIZE, canPlace } from './engine.ts';
 import { newGame, play, totalMoves } from './game.ts';
+import type { Mode } from './game.ts';
+import { celebrate, lift, reducedMotion } from './motion.ts';
 
-const recordKey = '12-hodov:record:v1';
+const recordKeys = { challenge: '12-hodov:record:v1', endless: '12-hodov:endless-record:v1' };
+const modeButtons = {
+  endless: document.querySelector<HTMLButtonElement>('#mode-endless')!,
+  challenge: document.querySelector<HTMLButtonElement>('#mode-challenge')!,
+};
+const endlessTitle = document.querySelector<HTMLElement>('#title-endless')!;
+const challengeTitle = document.querySelector<HTMLElement>('#title-challenge')!;
+const challengeMoves = document.querySelector<HTMLElement>('#challenge-moves')!;
+const effects = document.querySelector<HTMLElement>('#effects')!;
 const board = document.querySelector<HTMLDivElement>('#board')!;
 const tray = document.querySelector<HTMLDivElement>('#tray')!;
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -23,15 +33,20 @@ const resultScore = document.querySelector<HTMLElement>('#result-score')!;
 const resultDetail = document.querySelector<HTMLElement>('#result-detail')!;
 const restart = document.querySelector<HTMLButtonElement>('#restart')!;
 
-let game = newGame();
-let record = 0;
-try {
-  const saved = Number(localStorage.getItem(recordKey));
-  if (Number.isSafeInteger(saved) && saved > 0) record = saved;
-} catch {
-  // The attempt is playable when browser storage is disabled.
+function readRecord(mode: Mode) {
+  try {
+    const saved = Number(localStorage.getItem(recordKeys[mode]));
+    return Number.isSafeInteger(saved) && saved > 0 ? saved : 0;
+  } catch {
+    return 0;
+  }
 }
 
+const sessions = { endless: newGame('endless'), challenge: newGame('challenge') };
+const records = { endless: readRecord('endless'), challenge: readRecord('challenge') };
+const initialMode = new URLSearchParams(location.search).get('mode') === 'challenge' ? 'challenge' : 'endless';
+let game = sessions[initialMode];
+let resultTimer: number | undefined;
 let selected: number | null = null;
 let focusIndex = 0;
 let preview: HTMLButtonElement[] = [];
@@ -65,6 +80,7 @@ const pieceButtons = Array.from({ length: 3 }, (_, slot) => {
     selected = selected === slot ? null : slot;
     clearPreview();
     updateSelection();
+    lift(button, selected === slot);
     setStatus('');
   });
   tray.append(button);
@@ -104,11 +120,18 @@ function updateSelection() {
 }
 
 function render() {
+  const isChallenge = game.mode === 'challenge';
+  endlessTitle.hidden = isChallenge;
+  challengeTitle.hidden = !isChallenge;
+  challengeMoves.hidden = !isChallenge;
+  modeButtons.endless.setAttribute('aria-pressed', String(!isChallenge));
+  modeButtons.challenge.setAttribute('aria-pressed', String(isChallenge));
   score.textContent = String(game.score);
-  moves.textContent = String(game.moves);
-  movePips.forEach((pip, index) => pip.classList.toggle('used', index >= game.moves));
-  best.textContent = String(record);
-  setCount.textContent = `Набор ${game.setIndex + 1} из ${sets.length}`;
+  moves.textContent = game.moves === null ? '' : String(game.moves);
+  const left = game.moves ?? 0;
+  movePips.forEach((pip, index) => pip.classList.toggle('used', index >= left));
+  best.textContent = String(records[game.mode]);
+  setCount.textContent = isChallenge ? `Набор ${game.setIndex + 1} из ${sets.length}` : `Набор ${game.setIndex + 1}`;
 
   cellButtons.forEach((button, index) => {
     const row = Math.floor(index / BOARD_SIZE);
@@ -146,16 +169,16 @@ function render() {
   updateSelection();
 }
 
-function showResult() {
+function showResult(focus = true) {
   board.inert = true;
-  outcome.textContent = game.end === 'complete' ? 'Все 12 ходов!' : 'Ходов больше нет';
+  outcome.textContent = game.end === 'complete' ? 'Все 12 ходов!' : 'Нет свободного места';
   resultScore.textContent = String(game.score);
   resultScore.setAttribute('aria-label', `Счёт: ${game.score}`);
-  resultDetail.textContent = game.end === 'blocked'
-    ? 'Оставшиеся фигуры не помещаются на поле.'
-    : `Рекорд: ${record}`;
+  resultDetail.textContent = game.mode === 'endless'
+    ? `Фигур поставлено: ${game.placements} · Рекорд: ${records.endless}`
+    : game.end === 'blocked' ? 'Оставшиеся фигуры не помещаются на поле.' : `Рекорд: ${records.challenge}`;
   result.hidden = false;
-  restart.focus({ preventScroll: true });
+  if (focus) restart.focus({ preventScroll: true });
 }
 
 function place(row: number, col: number) {
@@ -165,10 +188,12 @@ function place(row: number, col: number) {
     return;
   }
 
+  const piece = game.pieces[selected];
+  if (!piece) return;
   const move = play(game, selected, row, col);
   if (!move) {
     setStatus('Фигура сюда не помещается. Выбери другую клетку.', true);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!reducedMotion()) {
       cellButtons[row * BOARD_SIZE + col].animate(
         [{ outline: '3px solid #a93c25' }, { outline: '3px solid transparent' }],
         { duration: 350 },
@@ -179,12 +204,13 @@ function place(row: number, col: number) {
 
   const previousSet = game.setIndex;
   game = move.next;
+  sessions[game.mode] = game;
   selected = null;
   clearPreview();
-  if (game.score > record) {
-    record = game.score;
+  if (game.score > records[game.mode]) {
+    records[game.mode] = game.score;
     try {
-      localStorage.setItem(recordKey, String(record));
+      localStorage.setItem(recordKeys[game.mode], String(game.score));
     } catch {
       // Keep the record in memory for the current page.
     }
@@ -192,28 +218,42 @@ function place(row: number, col: number) {
   render();
 
   const lines = move.rowsCleared.length + move.colsCleared.length;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (lines && !reducedMotion) {
-    cellButtons.forEach((cell, index) => {
-      const r = Math.floor(index / BOARD_SIZE);
-      const c = index % BOARD_SIZE;
-      if (!move.rowsCleared.includes(r) && !move.colsCleared.includes(c)) return;
-      const tile = document.createElement('span');
-      tile.className = 'clearing chip';
-      tile.dataset.ink = move.placedBoard[r][c] ?? '';
-      cell.append(tile);
-      tile.addEventListener('animationend', () => tile.remove(), { once: true });
-    });
+  celebrate(move, piece, row, col, cellButtons, effects);
+  if (!reducedMotion()) {
+    score.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.1)', offset: .37 }, { transform: 'scale(1)' }],
+      { duration: 235, easing: 'ease-out' },
+    );
+    if (game.setIndex !== previousSet) {
+      pieceButtons.forEach((button, slot) => button.querySelector('.mini-grid')?.animate(
+        [{ opacity: 0, transform: 'translateY(-9px) scale(.8)' }, { opacity: 1, transform: 'translateY(2px) scale(1.06)' }, { transform: 'translateY(0) scale(1)' }],
+        { delay: slot * 27, duration: 205, easing: 'ease-out', fill: 'backwards' },
+      ));
+    }
   }
 
-  const lineLabel = lines === 1 ? '1 линия' : lines < 5 ? `${lines} линии` : `${lines} линий`;
-  const message = lines ? `${lineLabel} · +${move.points}` : `+${move.points} к счёту`;
+  const lineLabel = new Intl.PluralRules('ru').select(lines);
+  const label = lineLabel === 'one' ? 'линия' : lineLabel === 'few' ? 'линии' : 'линий';
+  const message = lines ? `${lines} ${label} · +${move.points}` : `+${move.points} к счёту`;
   setStatus(game.setIndex === previousSet ? message : `${message} · Новый набор`);
 
-  if (game.end) window.setTimeout(showResult, lines && !reducedMotion ? 330 : 0);
+  if (game.end) resultTimer = window.setTimeout(showResult, lines && !reducedMotion() ? 400 : 0);
 }
 
-board.addEventListener('pointerleave', clearPreview);
+const tableBrick = document.querySelector<HTMLElement>('.title-brick')!;
+board.addEventListener('pointermove', (event) => {
+  if (game.mode !== 'endless' || event.pointerType !== 'mouse' || reducedMotion()) return;
+  const box = board.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - 0.5;
+  const y = (event.clientY - box.top) / box.height - 0.5;
+  tableBrick.style.setProperty('--tilt-x', `${-y * 28}deg`);
+  tableBrick.style.setProperty('--tilt-y', `${x * 34}deg`);
+});
+board.addEventListener('pointerleave', () => {
+  tableBrick.style.removeProperty('--tilt-x');
+  tableBrick.style.removeProperty('--tilt-y');
+  clearPreview();
+});
 board.addEventListener('keydown', (event) => {
   const row = Math.floor(focusIndex / BOARD_SIZE);
   const col = focusIndex % BOARD_SIZE;
@@ -228,17 +268,37 @@ board.addEventListener('keydown', (event) => {
   cellButtons[next].focus();
 });
 
-restart.addEventListener('click', () => {
+function showSession(next: typeof game) {
+  window.clearTimeout(resultTimer);
+  effects.replaceChildren();
+  board.querySelectorAll('.clearing').forEach((tile) => tile.remove());
   clearPreview();
-  game = newGame();
+  game = next;
   selected = null;
   result.hidden = true;
   board.inert = false;
   cellButtons[focusIndex].tabIndex = -1;
   focusIndex = 0;
-  cellButtons[focusIndex].tabIndex = 0;
+  cellButtons[0].tabIndex = 0;
   setStatus('');
   render();
+  if (game.end) showResult(false);
+}
+
+function selectMode(mode: Mode) {
+  if (mode === game.mode) return;
+  const url = new URL(location.href);
+  if (mode === 'challenge') url.searchParams.set('mode', 'challenge');
+  else url.searchParams.delete('mode');
+  history.replaceState(null, '', url);
+  showSession(sessions[mode]);
+}
+
+modeButtons.endless.addEventListener('click', () => selectMode('endless'));
+modeButtons.challenge.addEventListener('click', () => selectMode('challenge'));
+restart.addEventListener('click', () => {
+  sessions[game.mode] = newGame(game.mode);
+  showSession(sessions[game.mode]);
   pieceButtons[0].focus({ preventScroll: true });
 });
 
