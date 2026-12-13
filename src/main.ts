@@ -10,8 +10,6 @@ const modeButtons = {
   endless: document.querySelector<HTMLButtonElement>('#mode-endless')!,
   challenge: document.querySelector<HTMLButtonElement>('#mode-challenge')!,
 };
-const endlessTitle = document.querySelector<HTMLElement>('#title-endless')!;
-const challengeTitle = document.querySelector<HTMLElement>('#title-challenge')!;
 const challengeMoves = document.querySelector<HTMLElement>('#challenge-moves')!;
 const effects = document.querySelector<HTMLElement>('#effects')!;
 const layout = document.querySelector<HTMLElement>('.layout')!;
@@ -129,13 +127,13 @@ function updateSelection() {
   pieceButtons.forEach((button, slot) => button.setAttribute('aria-pressed', String(slot === selected)));
 }
 
-function render() {
+let drawTable: ReturnType<typeof import('./table.ts').createTable> | undefined;
+
+function render(placed?: typeof game.board) {
   const size = game.board.length;
   if (cellButtons.length !== size ** 2) buildBoard(size);
   const isChallenge = game.mode === 'challenge';
   layout.classList.toggle('is-endless', !isChallenge);
-  endlessTitle.hidden = isChallenge;
-  challengeTitle.hidden = !isChallenge;
   challengeMoves.hidden = !isChallenge;
   modeButtons.endless.setAttribute('aria-pressed', String(!isChallenge));
   modeButtons.challenge.setAttribute('aria-pressed', String(isChallenge));
@@ -180,6 +178,7 @@ function render() {
     button.append(grid);
   });
   updateSelection();
+  drawTable?.(game.board, placed);
 }
 
 function showResult(focus = true) {
@@ -228,7 +227,7 @@ function place(row: number, col: number) {
       // Keep the record in memory for the current page.
     }
   }
-  render();
+  render(move.placedBoard);
 
   const lines = move.rowsCleared.length + move.colsCleared.length;
   celebrate(move, piece, row, col, cellButtons, effects);
@@ -253,20 +252,7 @@ function place(row: number, col: number) {
   if (game.end) resultTimer = window.setTimeout(showResult, lines && !reducedMotion() ? 400 : 0);
 }
 
-const tableBrick = document.querySelector<HTMLElement>('.title-brick')!;
-board.addEventListener('pointermove', (event) => {
-  if (game.mode !== 'endless' || event.pointerType !== 'mouse' || reducedMotion()) return;
-  const box = board.getBoundingClientRect();
-  const x = (event.clientX - box.left) / box.width - 0.5;
-  const y = (event.clientY - box.top) / box.height - 0.5;
-  tableBrick.style.setProperty('--tilt-x', `${-y * 28}deg`);
-  tableBrick.style.setProperty('--tilt-y', `${x * 34}deg`);
-});
-board.addEventListener('pointerleave', () => {
-  tableBrick.style.removeProperty('--tilt-x');
-  tableBrick.style.removeProperty('--tilt-y');
-  clearPreview();
-});
+board.addEventListener('pointerleave', clearPreview);
 board.addEventListener('keydown', (event) => {
   const size = game.board.length;
   const row = Math.floor(focusIndex / size);
@@ -317,3 +303,12 @@ restart.addEventListener('click', () => {
 });
 
 render();
+
+import('./table.ts').then(({ createTable }) => {
+  drawTable = createTable(board);
+  drawTable(game.board);
+}).catch(() => {
+  drawTable = undefined;
+  document.body.classList.remove('spatial');
+  document.querySelector('.table')?.remove();
+});

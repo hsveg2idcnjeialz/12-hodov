@@ -29,32 +29,37 @@ export function celebrate(
   const cellAt = (r: number, c: number) => cells[r * size + c];
   const anchor = cellAt(row, col);
 
-  for (const [dy, dx] of piece.cells) {
-    if (didClear(row + dy, col + dx)) continue;
-    cellAt(row + dy, col + dx).animate(
-      [
-        { transform: 'translateY(-20%) scale(1.12)', filter: 'brightness(1.24)' },
-        { transform: 'translateY(4%) scale(1.08, .89)', offset: .48 },
-        { transform: 'translateY(-4%) scale(.97, 1.05)', offset: .75 },
-        { transform: 'translateY(0) scale(1)' },
-      ],
-      { duration: 245, easing: 'ease-out' },
-    );
+  const spatial = document.body.classList.contains('spatial');
+  if (!spatial) {
+    for (const [dy, dx] of piece.cells) {
+      if (didClear(row + dy, col + dx)) continue;
+      cellAt(row + dy, col + dx).animate(
+        [
+          { transform: 'translateY(-20%) scale(1.12)', filter: 'brightness(1.24)' },
+          { transform: 'translateY(4%) scale(1.08, .89)', offset: .48 },
+          { transform: 'translateY(-4%) scale(.97, 1.05)', offset: .75 },
+          { transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 245, easing: 'ease-out' },
+      );
+    }
   }
   if (!lines) return;
 
-  cells.forEach((cell, index) => {
-    const r = Math.floor(index / size);
-    const c = index % size;
-    if (!didClear(r, c)) return;
-    const tile = document.createElement('span');
-    tile.className = 'clearing chip';
-    tile.dataset.ink = move.placedBoard[r][c] ?? '';
-    tile.style.setProperty('--clear-offset', `${Math.min(50, (Math.abs(r - row) + Math.abs(c - col)) * 5)}ms`);
-    cell.append(tile);
-    tile.addEventListener('animationend', () => tile.remove(), { once: true });
-    tile.addEventListener('animationcancel', () => tile.remove(), { once: true });
-  });
+  if (!spatial) {
+    cells.forEach((cell, index) => {
+      const r = Math.floor(index / size);
+      const c = index % size;
+      if (!didClear(r, c)) return;
+      const tile = document.createElement('span');
+      tile.className = 'clearing chip';
+      tile.dataset.ink = move.placedBoard[r][c] ?? '';
+      tile.style.setProperty('--clear-offset', `${Math.min(50, (Math.abs(r - row) + Math.abs(c - col)) * 5)}ms`);
+      cell.append(tile);
+      tile.addEventListener('animationend', () => tile.remove(), { once: true });
+      tile.addEventListener('animationcancel', () => tile.remove(), { once: true });
+    });
+  }
 
   const area = effects.getBoundingClientRect();
   const origin = anchor.getBoundingClientRect();
@@ -80,14 +85,4 @@ export function celebrate(
   effects.append(burst);
   label.addEventListener('animationend', () => burst.remove(), { once: true });
   label.addEventListener('animationcancel', () => burst.remove(), { once: true });
-  const brick = document.querySelector('.title-brick');
-  const rest = brick ? getComputedStyle(brick).transform : '';
-  brick?.animate(
-    [
-      { transform: rest },
-      { transform: 'perspective(200px) translate3d(0, -8px, 8px) rotateX(15deg) rotateZ(5deg)', offset: .38 },
-      { transform: rest },
-    ],
-    { duration: 380, easing: 'ease-out' },
-  );
 }

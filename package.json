@@ -1,5 +1,5 @@
 {
-  "name": "12-hodov",
+  "name": "pocket-rows",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,11 @@
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.mts"
   },
   "devDependencies": {
+    "@types/three": "^0.180.0",
     "typescript": "5.9.3",
     "vite": "6.4.1"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
   }
 }
